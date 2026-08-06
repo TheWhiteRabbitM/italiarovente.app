@@ -9,7 +9,7 @@
 
 :root {
   /* Primary (rosso rovente del logo) */
-  --primary: #d23a22;
+  --primary: #aa2f1b;
   --on-primary: #ffffff;
   --primary-container: #ffdbcf;
   --on-primary-container: #3c0800;
@@ -39,7 +39,7 @@
   --surface-container-high: #e2d5c4;
   --surface-container-highest: #dccdb9;
   --on-surface: #29241f;
-  --on-surface-variant: #6f6459;
+  --on-surface-variant: #655b51;
   --outline: #a89a8a;
   --outline-variant: #e0d3c2;
   --error: #ba1a1a;
