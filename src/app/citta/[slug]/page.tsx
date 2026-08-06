@@ -980,12 +980,15 @@ export async function renderCityPage(slug: string, lang: Lang) {
             </div>
           </div>
           <div className="text-right">
-            <div
-              className="text-7xl sm:text-8xl font-extrabold tracking-tighter leading-none"
-              style={{ color }}
+            {/* La temperatura del momento è il numero più grande della pagina:
+                col colore termico grezzo scendeva a 2,70 sul tema chiaro. */}
+            <ThermalText
+              color={color}
+              min={3}
+              className="block text-7xl sm:text-8xl font-extrabold tracking-tighter leading-none"
             >
               <Temp value={cur.temp} digits={0} />
-            </div>
+            </ThermalText>
             <p className="text-sm text-on-surface-variant mt-1">
               {t.lastUpdated}{" "}
               {new Date(cur.time).toLocaleString(lang === "en" ? "en-US" : "it-IT", {
