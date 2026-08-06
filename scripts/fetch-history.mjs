@@ -102,7 +102,7 @@ export function linreg(pts) {
   return { slope, intercept, r2: r * r, ciMargin };
 }
 
-async function fetchDaily(city, end) {
+async function fetchDaily(city, end, from = DATA_START) {
   // Città principali: media+max+min (record precisi) + temperatura percepita
   // massima (afa estiva). Altre: solo media (1/3 del peso API -> molte più
   // città entro il rate limit). apparent_temperature include umidità, vento e
@@ -114,7 +114,7 @@ async function fetchDaily(city, end) {
   const params = new URLSearchParams({
     latitude: String(city.lat),
     longitude: String(city.lon),
-    start_date: DATA_START,
+    start_date: from,
     end_date: end,
     daily,
     timezone: "Europe/Rome",
@@ -135,6 +135,93 @@ async function fetchDaily(city, end) {
     }
   }
   throw new Error("rate-limited");
+}
+
+// Aggiornamento INCREMENTALE di uno snapshot già completo: prende i dati del
+// solo anno in corso (~200 giorni invece di 31.000) e rinfresca le sole parti
+// che dipendono da quell'anno. Serve perché riscaricare 86 anni per città
+// esaurisce il budget/rate limit dopo poche città: con il fetch completo ne
+// venivano aggiornate ~4 su 20 per build, e il bollettino mensile restava
+// indietro per settimane.
+//
+// Cosa NON viene toccato, e perché è corretto: trend, decenni, anomalie e anni
+// estremi si calcolano sui soli anni COMPLETI (count >= 360), quindi l'anno in
+// corso non li influenza; la climatologia mensile è una media su 86 anni, dove
+// un anno parziale in più è ininfluente e viene comunque riallineata al
+// prossimo refresh completo. Le sequenze record (ondata di calore / gelo più
+// lunghe) richiedono giorni consecutivi a cavallo d'anno e restano al refresh
+// completo — che avviene comunque ogni FULL_REFRESH_DAYS.
+//
+// Restituisce null quando l'incrementale non è applicabile (dati assenti, o
+// l'anno è ormai completo e quindi entra nei calcoli di trend): in quel caso
+// il chiamante fa il fetch completo.
+export function mergeCurrentYear(cached, j) {
+  const time = j?.daily?.time;
+  const mean = j?.daily?.temperature_2m_mean;
+  if (!Array.isArray(time) || !time.length || !Array.isArray(mean)) return null;
+  if (!cached?.yearly?.length) return null;
+
+  const tmax = j.daily.temperature_2m_max ?? [];
+  const tmin = j.daily.temperature_2m_min ?? [];
+  const year = +time[0].slice(0, 4);
+  const cutoff = recordCutoffISO();
+
+  const ya = { sm: 0, sMax: 0, sMin: 0, n: 0, hd: 0, ehd: 0, tn: 0 };
+  const months = new Map();
+  let hottest = null;
+  let coldest = null;
+
+  for (let i = 0; i < time.length; i++) {
+    const date = time[i];
+    if (+date.slice(0, 4) !== year) continue; // il fetch parte dal 1° gennaio
+    const m = mean[i], mx = tmax[i], mn = tmin[i];
+    if (m != null) {
+      ya.sm += m; ya.sMax += mx ?? m; ya.sMin += mn ?? m; ya.n++;
+      if (mx != null) { if (mx >= 30) ya.hd++; if (mx >= 35) ya.ehd++; }
+      if (mn != null && mn >= 20) ya.tn++;
+      const mo = +date.slice(5, 7);
+      const e = months.get(mo) ?? { sm: 0, n: 0 };
+      e.sm += m; e.n++; months.set(mo, e);
+    }
+    if (mx != null && date <= cutoff && (!hottest || mx > hottest.value)) hottest = { date, value: mx };
+    if (mn != null && date <= cutoff && (!coldest || mn < coldest.value)) coldest = { date, value: mn };
+  }
+  if (!ya.n) return null;
+  // Anno ormai completo: da qui in poi conta per trend/decenni/anomalie, che
+  // l'incrementale non ricalcola. Meglio un refresh pieno.
+  if (ya.n >= 360) return null;
+
+  const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
+  const yearEntry = {
+    year,
+    mean: round(ya.sm / ya.n),
+    max: round(ya.sMax / ya.n),
+    min: round(ya.sMin / ya.n),
+    count: ya.n,
+    hd: ya.hd,
+    ehd: ya.ehd,
+    tn: ya.tn,
+  };
+  const yearly = [...cached.yearly.filter((y) => y.year !== year), yearEntry].sort(
+    (a, b) => a.year - b.year,
+  );
+  const monthlySeries = [...(cached.monthlySeries ?? []).filter((x) => x.year !== year)];
+  for (const [mo, e] of months) {
+    monthlySeries.push({ year, month: mo, mean: round(e.sm / e.n), count: e.n });
+  }
+  monthlySeries.sort((a, b) => a.year - b.year || a.month - b.month);
+
+  // I record assoluti si battono, non si abbassano: si sostituiscono solo se
+  // il nuovo valore supera davvero quello storico (e rispetta il cutoff).
+  const records = { ...cached.records };
+  if (hottest && (records.hottest?.value == null || hottest.value > records.hottest.value)) {
+    records.hottest = { date: hottest.date, value: round(hottest.value, 1) };
+  }
+  if (coldest && (records.coldest?.value == null || coldest.value < records.coldest.value)) {
+    records.coldest = { date: coldest.date, value: round(coldest.value, 1) };
+  }
+
+  return { ...cached, yearly, monthlySeries, records, lastDate: time[time.length - 1] };
 }
 
 export function aggregate(j) {
@@ -378,6 +465,12 @@ async function main() {
   // sotto quella soglia non ci sarebbe comunque nulla di nuovo da prendere.
   const STALE_DAYS = Number(process.env.STALE_DAYS || 7);
   const staleLimit = new Date(Date.now() - STALE_DAYS * 86400000).toISOString().slice(0, 10);
+  // Oltre questa età si rifà comunque il fetch completo: rinfresca anche ciò
+  // che l'incrementale non tocca (climatologia mensile, sequenze record) e
+  // ripara eventuali derive. Distribuito nel tempo dall'ordinamento.
+  const FULL_REFRESH_DAYS = Number(process.env.FULL_REFRESH_DAYS || 45);
+  const fullLimit = new Date(Date.now() - FULL_REFRESH_DAYS * 86400000).toISOString().slice(0, 10);
+  let incremental = 0;
   // Priorità: prima le città principali (così vengono scaricate prima di
   // esaurire il rate limit), poi — a parità — le più stantie, così il budget
   // va sempre a chi ne ha più bisogno e le città ruotano invece di restare
@@ -421,6 +514,25 @@ async function main() {
       deferred++;
       continue;
     }
+    // Percorso leggero: la città ha già tutto, è solo invecchiata e il refresh
+    // completo non è ancora dovuto -> aggiorna il solo anno in corso. Se il
+    // merge non è applicabile (o fallisce) si ricade sul fetch completo sotto.
+    const fullDue = !cached?.lastDate || cached.lastDate < fullLimit;
+    if (!refreshAll && cached?.yearly?.length && !needsHeat && hasCi && hasMonthlySeries && !fullDue) {
+      try {
+        const jr = await fetchDaily(city, end, `${new Date().getUTCFullYear()}-01-01`);
+        const merged = mergeCurrentYear(cached, jr);
+        if (merged) {
+          out[city.slug] = merged;
+          incremental++;
+          console.log(`↻ ${city.slug} (anno in corso, ${merged.lastDate})`);
+          await sleep(1200); // fetch leggero: meno pressione sul rate limit
+          continue;
+        }
+      } catch (e) {
+        console.log(`• ${city.slug}: incrementale fallito (${e.message}) -> provo completo`);
+      }
+    }
     try {
       const j = await fetchDaily(city, end);
       out[city.slug] = aggregate(j);
@@ -463,7 +575,7 @@ async function main() {
 
   writeFileSync(OUT, JSON.stringify(out));
   console.log(
-    `Snapshot: ${ok} aggiornate, ${kept} mantenute, ${skipped} saltate, ${deferred} rinviate (budget), ${Object.keys(out).filter((k) => out[k]?.yearly?.length).length}/${CITIES.length} totali. -> ${OUT}`,
+    `Snapshot: ${ok} complete, ${incremental} incrementali, ${kept} mantenute, ${skipped} saltate, ${deferred} rinviate (budget), ${Object.keys(out).filter((k) => out[k]?.yearly?.length).length}/${CITIES.length} totali. -> ${OUT}`,
   );
 
   // Il Build Command su Vercel è fissato dal pannello (non legge più

@@ -15,7 +15,7 @@
     "build": "node scripts/fetch-history.mjs && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test scripts/test-aggregation.mjs scripts/test-sea.mjs"
+    "test": "node --test scripts/test-aggregation.mjs scripts/test-sea.mjs scripts/test-merge.mjs"
   },
   "dependencies": {
     "@ai-sdk/mistral": "^4.0.2",
