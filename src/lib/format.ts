@@ -169,6 +169,60 @@ export function readableTextOn(bgHex: string): string {
   return contrastWhite >= contrastDark ? "#ffffff" : "#241b16";
 }
 
+// Superfici su cui poggia il testo colorato (card), per tema. Servono a
+// calcolare un contrasto reale invece di indovinare.
+const SURFACE_LIGHT = "#fffbf7";
+const SURFACE_DARK = "#3a322a";
+
+function relLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
+  const f = (v: number) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+
+function contrastRatio(a: string, b: string): number {
+  const la = relLuminance(a);
+  const lb = relLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+// Avvicina `hex` a bianco o nero (a seconda dello sfondo) finché il contrasto
+// con `bg` raggiunge `min`. Mantiene la tinta — un rosso resta rosso, solo più
+// chiaro su fondo scuro — invece di ripiegare su un grigio neutro.
+function ensureContrast(hex: string, bg: string, min = 4.5): string {
+  if (contrastRatio(hex, bg) >= min) return hex;
+  const towardWhite = relLuminance(bg) < 0.5;
+  const target = towardWhite ? "#ffffff" : "#000000";
+  let lo = 0;
+  let hi = 1;
+  let best = target;
+  // 12 passi di bisezione: precisione ampiamente sufficiente su 8 bit/canale.
+  for (let i = 0; i < 12; i++) {
+    const mid = (lo + hi) / 2;
+    const c = lerpColor(hex, target, mid);
+    if (contrastRatio(c, bg) >= min) {
+      best = c;
+      hi = mid; // cerca il minimo spostamento che basta: tinta più fedele
+    } else {
+      lo = mid;
+    }
+  }
+  return best;
+}
+
+// Colore termico da usare come COLORE DEL TESTO, in coppia per i due temi.
+// Il colore grezzo di tempColor/anomalyColor è tarato per sfondi chiari: usato
+// tale e quale sul tema scuro (che è il predefinito del sito) diventa
+// illeggibile — misurato in produzione, il record di freddo usciva con
+// contrasto 1.34, praticamente invisibile. Il componente <ThermalText> applica
+// la variante giusta via CSS, senza che il server debba conoscere il tema.
+export function thermalTextPair(hex: string, min = 4.5): { light: string; dark: string } {
+  return {
+    light: ensureContrast(hex, SURFACE_LIGHT, min),
+    dark: ensureContrast(hex, SURFACE_DARK, min),
+  };
+}
+
 function lerpColor(a: string, b: string, f: number): string {
   const ca = hexToRgb(a);
   const cb = hexToRgb(b);

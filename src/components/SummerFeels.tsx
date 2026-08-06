@@ -1,5 +1,6 @@
 import { Temp } from "./Temp";
 import { TrendSparkline } from "./TrendSparkline";
+import { ThermalText } from "./ThermalText";
 import { tempColor } from "@/lib/format";
 import type { SummerFeels as SummerFeelsData } from "@/lib/summerfeels";
 
@@ -89,13 +90,13 @@ function Box({
           <Temp value={baseline} digits={1} locale={lang} />
         </span>
         <span className="text-on-surface-variant">→</span>
-        <span className="text-2xl font-extrabold tabular-nums" style={{ color: tempColor(recent) }}>
+        <ThermalText color={tempColor(recent)} min={3} className="text-2xl font-extrabold tabular-nums">
           <Temp value={recent} digits={1} locale={lang} />
-        </span>
+        </ThermalText>
       </div>
-      <div className="text-xs font-bold mt-1 tabular-nums" style={{ color: tempColor(recent) }}>
+      <ThermalText color={tempColor(recent)} className="block text-xs font-bold mt-1 tabular-nums">
         <Temp value={delta} digits={1} delta locale={lang} />
-      </div>
+      </ThermalText>
     </div>
   );
 }

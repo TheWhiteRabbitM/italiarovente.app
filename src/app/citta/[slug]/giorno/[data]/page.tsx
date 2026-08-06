@@ -8,6 +8,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCity, cityName, type City } from "@/lib/cities";
 import { getDayWeather, isValidDayDate } from "@/lib/dayweather";
+import { ThermalText } from "@/components/ThermalText";
 import { getArchiveStats } from "@/lib/weather";
 import { Temp } from "@/components/Temp";
 import { DayLookup } from "@/components/DayLookup";
@@ -171,12 +172,13 @@ export async function renderGiornoPage(slug: string, data: string, lang: "it" | 
               <div className="text-xs font-bold text-on-surface-variant uppercase tracking-wide mb-1">
                 {t.max}
               </div>
-              <div
-                className="text-3xl sm:text-4xl font-extrabold tracking-tight"
-                style={{ color: tempColor(day.max) }}
+              <ThermalText
+                color={tempColor(day.max)}
+                min={3}
+                className="block text-3xl sm:text-4xl font-extrabold tracking-tight"
               >
                 <Temp value={day.max} digits={1} />
-              </div>
+              </ThermalText>
             </div>
             <div>
               <div className="text-xs font-bold text-on-surface-variant uppercase tracking-wide mb-1">
@@ -190,12 +192,13 @@ export async function renderGiornoPage(slug: string, data: string, lang: "it" | 
               <div className="text-xs font-bold text-on-surface-variant uppercase tracking-wide mb-1">
                 {t.min}
               </div>
-              <div
-                className="text-3xl sm:text-4xl font-extrabold tracking-tight"
-                style={{ color: tempColor(day.min) }}
+              <ThermalText
+                color={tempColor(day.min)}
+                min={3}
+                className="block text-3xl sm:text-4xl font-extrabold tracking-tight"
               >
                 <Temp value={day.min} digits={1} />
-              </div>
+              </ThermalText>
             </div>
           </div>
 
@@ -212,9 +215,9 @@ export async function renderGiornoPage(slug: string, data: string, lang: "it" | 
 
         {anomaly != null && (
           <p className="text-on-surface-variant mb-8">
-            <strong style={{ color: anomalyColor(anomaly, 3) }}>
+            <ThermalText color={anomalyColor(anomaly, 3)} className="font-bold">
               <Temp value={anomaly} digits={1} delta locale={lang} />
-            </strong>{" "}
+            </ThermalText>{" "}
             {t.context(monthLong(data, lang))}
           </p>
         )}

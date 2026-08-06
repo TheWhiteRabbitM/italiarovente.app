@@ -3,6 +3,7 @@ import { tempColor } from "@/lib/format";
 import { getSeaRecentMeans, getSeaStats, getSeaHistoryMeta } from "@/lib/seahistory";
 import { TrendSparkline } from "./TrendSparkline";
 import { Temp } from "./Temp";
+import { ThermalText } from "./ThermalText";
 
 const STR = {
   it: {
@@ -70,12 +71,13 @@ export function SeaTemps({
               <div className="text-xs font-bold text-on-surface-variant truncate">
                 {seaDisplayName(r.slug, r.name, lang)}
               </div>
-              <div
-                className="text-2xl font-extrabold tracking-tight"
-                style={{ color: tempColor(r.temp) }}
+              <ThermalText
+                color={tempColor(r.temp)}
+                min={3}
+                className="block text-2xl font-extrabold tracking-tight"
               >
                 <Temp value={r.temp} digits={1} locale={lang} />
-              </div>
+              </ThermalText>
               {spark.length >= 2 ? (
                 <div className="mt-1" title={t.sparkTitle(spark.length)}>
                   <TrendSparkline values={spark} color={tempColor(r.temp)} height={30} />

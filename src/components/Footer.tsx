@@ -94,22 +94,22 @@ export function Footer() {
           <div className="font-bold mb-2">{t.project}</div>
           <ul className="text-on-surface-variant leading-relaxed space-y-1">
             <li>
-              <Link href={p("/disclaimer")} className="hover:underline font-semibold">
+              <Link href={p("/disclaimer")} className="inline-block py-1 hover:underline font-semibold">
                 {t.disclaimer}
               </Link>
             </li>
             <li>
-              <Link href={`${p("/disclaimer")}#licenza`} className="hover:underline font-semibold">
+              <Link href={`${p("/disclaimer")}#licenza`} className="inline-block py-1 hover:underline font-semibold">
                 {t.license}
               </Link>
             </li>
             <li>
-              <Link href={p("/dati")} className="hover:underline font-semibold">
+              <Link href={p("/dati")} className="inline-block py-1 hover:underline font-semibold">
                 {t.openData}
               </Link>
             </li>
             <li>
-              <Link href={p("/privacy")} className="hover:underline font-semibold">
+              <Link href={p("/privacy")} className="inline-block py-1 hover:underline font-semibold">
                 {t.privacy}
               </Link>
             </li>
@@ -119,7 +119,7 @@ export function Footer() {
       </div>
       <div className="border-t border-[var(--outline-variant)] py-4 text-center text-xs text-on-surface-variant px-4">
         {t.bottom}
-        <Link href={p("/disclaimer")} className="text-secondary hover:underline">
+        <Link href={p("/disclaimer")} className="inline-block py-1 text-secondary hover:underline">
           {t.bottomLink}
         </Link>
         .

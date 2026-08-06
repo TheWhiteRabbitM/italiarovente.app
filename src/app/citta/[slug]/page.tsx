@@ -19,6 +19,7 @@ import {
 import type { Metadata } from "next";
 import { WarmingStripes } from "@/components/WarmingStripes";
 import { StripesDownload } from "@/components/StripesDownload";
+import { ThermalText } from "@/components/ThermalText";
 import { ClimateTimeline } from "@/components/ClimateTimeline";
 import { Verdict } from "@/components/Verdict";
 import { EobsCrossCheck } from "@/components/EobsCrossCheck";
@@ -1088,9 +1089,9 @@ export async function renderCityPage(slug: string, lang: Lang) {
                     {lang === "en" ? fmtDayShortEn(d.date) : fmtDayShort(d.date)}
                   </span>
                   <span className="text-2xl">{dw.icon}</span>
-                  <span className="font-extrabold tabular-nums" style={{ color: tempColor(d.max) }}>
+                  <ThermalText color={tempColor(d.max)} className="font-extrabold tabular-nums">
                     <Temp value={d.max} digits={0} />
-                  </span>
+                  </ThermalText>
                   <span className="text-sm text-on-surface-variant tabular-nums">
                     <Temp value={d.min} digits={0} />
                   </span>
@@ -1798,12 +1799,16 @@ function RecordCard({
       <div className="text-xs font-bold text-on-surface-variant uppercase tracking-wide">
         {label}
       </div>
-      <div
-        className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums leading-tight"
-        style={{ color }}
+      {/* Il colore termico passa da ThermalText: applicato grezzo diventava
+          illeggibile sul tema scuro (record di freddo a contrasto 1.34).
+          min=3: qui il testo è grande (24px+ ed extrabold). */}
+      <ThermalText
+        color={color}
+        min={3}
+        className="block text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums leading-tight"
       >
         {big}
-      </div>
+      </ThermalText>
       <div className="text-xs text-on-surface-variant tabular-nums">{sub}</div>
     </div>
   );

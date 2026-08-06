@@ -190,6 +190,18 @@ body {
   50% { transform: translate(4vw, -3vw) scale(1.1); }
 }
 
+/* Testo con la palette termica, leggibile in entrambi i temi.
+   Il componente ThermalText calcola le due varianti (--tc-l per il tema chiaro,
+   --tc-d per lo scuro) garantendo il contrasto WCAG su ciascuna superficie:
+   qui si sceglie solo quale applicare. Il tema predefinito del sito è scuro,
+   quindi la variante scura è il valore di base. */
+.thermal-text {
+  color: var(--tc-d);
+}
+:root[data-theme="light"] .thermal-text {
+  color: var(--tc-l);
+}
+
 /* Card MD3 */
 .m3-card {
   background: var(--surface-container);
