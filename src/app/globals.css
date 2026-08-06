@@ -202,6 +202,25 @@ body {
   color: var(--tc-l);
 }
 
+/* I due estremi delle warming stripes, quando citati a parole nelle legende
+   ("blu = più freddo, rosso = più caldo"). I colori originali (#2166ac,
+   #b2182b) sono quelli delle strisce, tarati per fondo chiaro: come testo sul
+   tema scuro scendevano a contrasto 1,8-2,1. Qui sono portati al minimo AA su
+   entrambi i temi mantenendo la tinta, così la parola resta riconoscibile
+   accanto alla striscia che descrive. */
+.stripe-cold {
+  color: #95b6d7;
+}
+.stripe-hot {
+  color: #e0a3aa;
+}
+:root[data-theme="light"] .stripe-cold {
+  color: #1d5a99;
+}
+:root[data-theme="light"] .stripe-hot {
+  color: #af182a;
+}
+
 /* Card MD3 */
 .m3-card {
   background: var(--surface-container);

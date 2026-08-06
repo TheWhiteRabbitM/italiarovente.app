@@ -29,9 +29,9 @@ const STR = {
       `Le "strisce del riscaldamento", ${from}–${to}`,
     stripesBody: (
       <>
-        Ogni striscia è un anno: <span className="text-[#2166ac] font-semibold">blu</span> = più
+        Ogni striscia è un anno: <span className="stripe-cold font-semibold">blu</span> = più
         freddo della normale 1961–1990,{" "}
-        <span className="text-[#b2182b] font-semibold">rosso</span> = più caldo.
+        <span className="stripe-hot font-semibold">rosso</span> = più caldo.
         Il colore dominante, a colpo d&apos;occhio, racconta come è cambiata la
         temperatura nel tempo.
       </>
@@ -66,9 +66,9 @@ const STR = {
       `The "warming stripes", ${from}–${to}`,
     stripesBody: (
       <>
-        Each stripe is a year: <span className="text-[#2166ac] font-semibold">blue</span> = colder
+        Each stripe is a year: <span className="stripe-cold font-semibold">blue</span> = colder
         than the 1961–1990 normal,{" "}
-        <span className="text-[#b2182b] font-semibold">red</span> = warmer.
+        <span className="stripe-hot font-semibold">red</span> = warmer.
         The dominant color, at a glance, tells how the temperature has
         changed over time.
       </>

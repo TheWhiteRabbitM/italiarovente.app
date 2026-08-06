@@ -169,10 +169,14 @@ export function readableTextOn(bgHex: string): string {
   return contrastWhite >= contrastDark ? "#ffffff" : "#241b16";
 }
 
-// Superfici su cui poggia il testo colorato (card), per tema. Servono a
-// calcolare un contrasto reale invece di indovinare.
-const SURFACE_LIGHT = "#fffbf7";
-const SURFACE_DARK = "#3a322a";
+// Superficie di riferimento per il contrasto: il CASO PEGGIORE di ciascun tema,
+// cioè `--surface-container-highest`. Il testo colorato compare su card diverse
+// (surface, container, container-high…) e il contrasto è minimo sulla più
+// chiara nel tema scuro e sulla più scura nel tema chiaro: garantendolo lì,
+// vale ovunque. Con la sola `--surface-container` alcuni valori restavano
+// sotto soglia sulle card più chiare (misurato: 3,93 invece di 4,5).
+const SURFACE_LIGHT = "#dccdb9";
+const SURFACE_DARK = "#4e4438";
 
 function relLuminance(hex: string): number {
   const [r, g, b] = hexToRgb(hex).map((v) => v / 255);

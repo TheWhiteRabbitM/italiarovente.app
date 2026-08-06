@@ -158,8 +158,8 @@ const STR = {
     stripesSubtitle: (startYear: number) => (
       <>
         Un anno per striscia, dal {startYear} a oggi:{" "}
-        <span className="text-[#2166ac] font-semibold">blu</span> sotto la
-        normale 1961–1990, <span className="text-[#b2182b] font-semibold">rosso</span>{" "}
+        <span className="stripe-cold font-semibold">blu</span> sotto la
+        normale 1961–1990, <span className="stripe-hot font-semibold">rosso</span>{" "}
         sopra.
       </>
     ),
@@ -401,8 +401,8 @@ const STR = {
     stripesSubtitle: (startYear: number) => (
       <>
         One year per stripe, from {startYear} to today:{" "}
-        <span className="text-[#2166ac] font-semibold">blue</span> below the
-        1961–1990 normal, <span className="text-[#b2182b] font-semibold">red</span>{" "}
+        <span className="stripe-cold font-semibold">blue</span> below the
+        1961–1990 normal, <span className="stripe-hot font-semibold">red</span>{" "}
         above.
       </>
     ),
@@ -1373,9 +1373,9 @@ export async function renderCityPage(slug: string, lang: Lang) {
                   <div className="text-xs font-bold text-on-surface-variant uppercase">
                     {t.heatDaysLabel}
                   </div>
-                  <div className="text-3xl font-extrabold tracking-tight tabular-nums" style={{ color: "#f97316" }}>
+                  <ThermalText color="#f97316" min={3} className="block text-3xl font-extrabold tracking-tight tabular-nums">
                     {heat.nowHD}
-                  </div>
+                  </ThermalText>
                   <div className="text-xs text-on-surface-variant tabular-nums">
                     {heat.nowHD - heat.oldHD >= 0 ? "+" : ""}
                     {heat.nowHD - heat.oldHD} {t.vsBaseline(`${heat.oldHD}`)}
@@ -1385,7 +1385,7 @@ export async function renderCityPage(slug: string, lang: Lang) {
                   <div className="text-xs font-bold text-on-surface-variant uppercase">
                     {t.tropicalNightsLabel}
                   </div>
-                  <div className="text-3xl font-extrabold tracking-tight tabular-nums" style={{ color: "#b2182b" }}>
+                  <div className="text-3xl font-extrabold tracking-tight tabular-nums stripe-hot">
                     {heat.nowTN}
                   </div>
                   <div className="text-xs text-on-surface-variant tabular-nums">
@@ -1414,9 +1414,9 @@ export async function renderCityPage(slug: string, lang: Lang) {
                 {t.ggSubtitle(zone)}
               </p>
               <div className="rounded-2xl bg-surface-container-high p-4 inline-flex items-center gap-3">
-                <div className="text-3xl font-extrabold tracking-tight tabular-nums" style={{ color: "#1d4ed8" }}>
+                <ThermalText color="#1d4ed8" min={3} className="block text-3xl font-extrabold tracking-tight tabular-nums">
                   {gg.toLocaleString(lang === "it" ? "it-IT" : "en-US", { useGrouping: true })}
-                </div>
+                </ThermalText>
                 <div className="text-xs text-on-surface-variant">GG</div>
               </div>
               <p className="text-sm text-on-surface-variant leading-relaxed mt-3">{t.ggEli5}</p>
@@ -1436,9 +1436,9 @@ export async function renderCityPage(slug: string, lang: Lang) {
                 {t.durataSubtitle}
               </p>
               <div className="rounded-2xl bg-surface-container-high p-4 inline-flex items-center gap-3">
-                <div className="text-3xl font-extrabold tracking-tight tabular-nums" style={{ color: "#ff8a5c" }}>
+                <ThermalText color="#ff8a5c" min={3} className="block text-3xl font-extrabold tracking-tight tabular-nums">
                   {wave.days}
-                </div>
+                </ThermalText>
                 <div className="text-xs text-on-surface-variant">{lang === "en" ? "days" : "giorni"}</div>
               </div>
               <p className="text-sm text-on-surface-variant leading-relaxed mt-3">
@@ -1460,9 +1460,9 @@ export async function renderCityPage(slug: string, lang: Lang) {
                 {t.durataFreddoSubtitle}
               </p>
               <div className="rounded-2xl bg-surface-container-high p-4 inline-flex items-center gap-3">
-                <div className="text-3xl font-extrabold tracking-tight tabular-nums" style={{ color: "#7fb3ff" }}>
+                <ThermalText color="#7fb3ff" min={3} className="block text-3xl font-extrabold tracking-tight tabular-nums">
                   {coldSnap.days}
-                </div>
+                </ThermalText>
                 <div className="text-xs text-on-surface-variant">{lang === "en" ? "days" : "giorni"}</div>
               </div>
               <p className="text-sm text-on-surface-variant leading-relaxed mt-3">

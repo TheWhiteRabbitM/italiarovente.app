@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ThermalText } from "./ThermalText";
 
 type Counter = { confirm: number; deny: number; hot: number; cold: number };
 const ZONES = ["Nord", "Centro", "Sud", "Isole"] as const;
@@ -15,6 +16,11 @@ const ZONE_LABEL: Record<(typeof ZONES)[number], { it: string; en: string }> = {
   Isole: { it: "Isole", en: "Islands" },
 };
 
+// Sotto questa soglia una percentuale direbbe più di quanto i voti sappiano:
+// con 1-2 voti "100%" e "0%" sono rumore travestito da dato. Si mostrano
+// allora i conteggi grezzi, che sono altrettanto veri e molto meno ingannevoli.
+const MIN_VOTES_FOR_PCT = 5;
+
 const STR = {
   it: {
     title: "Il termometro del pubblico",
@@ -25,7 +31,11 @@ const STR = {
     note: "Solo i voti espressi da una pagina città: quelli dalla homepage (senza città) non hanno una zona e restano fuori da questa ripartizione.",
     feeling: "Sensazione",
     correctTemp: "Temperatura corretta",
-    yes: (pct: number) => `${pct}% sì`,
+    yes: (pct: number, n: number) => `${pct}% sì · ${n} ${n === 1 ? "voto" : "voti"}`,
+    // Sotto la soglia niente percentuali: si mostrano i voti così come sono.
+    yesRaw: (si: number, n: number) => `${si} sì su ${n}`,
+    feelRaw: (hot: number, cold: number) => `🥵 ${hot} · 🥶 ${cold}`,
+    tooFew: "troppo pochi voti per una percentuale",
     noData: "—",
     totalVotes: (n: number) => `${n} ${n === 1 ? "voto" : "voti"} in zona`,
   },
@@ -38,7 +48,10 @@ const STR = {
     note: "Only votes cast from a city page: those from the homepage (no city) have no region and stay out of this breakdown.",
     feeling: "How it feels",
     correctTemp: "Temperature accurate",
-    yes: (pct: number) => `${pct}% yes`,
+    yes: (pct: number, n: number) => `${pct}% yes · ${n} ${n === 1 ? "vote" : "votes"}`,
+    yesRaw: (si: number, n: number) => `${si} yes out of ${n}`,
+    feelRaw: (hot: number, cold: number) => `🥵 ${hot} · 🥶 ${cold}`,
+    tooFew: "too few votes for a percentage",
     noData: "—",
     totalVotes: (n: number) => `${n} ${n === 1 ? "vote" : "votes"} here`,
   },
@@ -91,6 +104,12 @@ export function ZoneStats({ lang = "it" }: { lang?: "it" | "en" }) {
           const c = byZone?.[z] ?? { confirm: 0, deny: 0, hot: 0, cold: 0 };
           const feel = c.hot + c.cold;
           const conf = c.confirm + c.deny;
+          // Percentuali solo con un campione minimo: con 1-2 voti "100%" e "0%"
+          // sembrano dati solidi ma sono rumore, e le due percentuali hanno
+          // denominatori DIVERSI (sensazione e temperatura si votano a parte),
+          // quindi il totale in fondo alla card non basta a interpretarle.
+          // Sotto la soglia si mostrano i voti grezzi: nessuna cifra gonfiata.
+          const showPct = (n: number) => n >= MIN_VOTES_FOR_PCT;
           // null = nessun voto: mostra "—" invece di un 50/50 o 0% inventato.
           const hotPct = feel ? Math.round((c.hot / feel) * 100) : null;
           const confPct = conf ? Math.round((c.confirm / conf) * 100) : null;
@@ -100,31 +119,45 @@ export function ZoneStats({ lang = "it" }: { lang?: "it" | "en" }) {
               <div className="text-xs font-semibold text-on-surface-variant mb-1">
                 {t.feeling}
               </div>
-              {hotPct !== null ? (
+              {hotPct !== null && showPct(feel) ? (
                 <>
                   <div className="flex h-5 rounded-full overflow-hidden bg-surface-container mb-1">
                     <div style={{ width: `${hotPct}%`, background: "#f97316" }} />
                     <div className="flex-1" style={{ background: "#0891b2" }} />
                   </div>
+                  {/* Le etichette ripetono i colori delle barre sopra: come
+                      testo servono le varianti per tema, o su fondo scuro
+                      scendevano a contrasto 2,4-2,6. */}
                   <div className="flex justify-between text-[11px] font-bold">
-                    <span style={{ color: "#f97316" }}>🥵 {hotPct}%</span>
-                    <span style={{ color: "#0891b2" }}>{100 - hotPct}% 🥶</span>
+                    <ThermalText color="#f97316">🥵 {hotPct}%</ThermalText>
+                    <ThermalText color="#0891b2">{100 - hotPct}% 🥶</ThermalText>
                   </div>
                 </>
+              ) : feel > 0 ? (
+                <div className="text-sm font-extrabold tabular-nums">{t.feelRaw(c.hot, c.cold)}</div>
               ) : (
                 <div className="text-lg font-extrabold text-on-surface-variant">{t.noData}</div>
               )}
               <div className="text-xs font-semibold text-on-surface-variant mt-3">
                 {t.correctTemp}
               </div>
-              <div
-                className="text-lg font-extrabold"
-                style={confPct === null ? undefined : { color: confPct >= 50 ? "#2563eb" : "#ef4444" }}
-              >
-                {confPct !== null ? t.yes(confPct) : t.noData}
-              </div>
+              {confPct !== null && showPct(conf) ? (
+                <ThermalText
+                  color={confPct >= 50 ? "#2563eb" : "#ef4444"}
+                  className="block text-lg font-extrabold"
+                >
+                  {t.yes(confPct, conf)}
+                </ThermalText>
+              ) : conf > 0 ? (
+                <div className="text-sm font-extrabold tabular-nums">{t.yesRaw(c.confirm, conf)}</div>
+              ) : (
+                <div className="text-lg font-extrabold text-on-surface-variant">{t.noData}</div>
+              )}
               <div className="text-[11px] text-on-surface-variant">
                 {t.totalVotes(feel + conf)}
+                {(feel > 0 && !showPct(feel)) || (conf > 0 && !showPct(conf)) ? (
+                  <> · {t.tooFew}</>
+                ) : null}
               </div>
             </div>
           );
