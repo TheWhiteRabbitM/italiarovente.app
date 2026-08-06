@@ -26,9 +26,9 @@ const STR = {
     title: "Il termometro del pubblico",
     subtitle: "voti in tempo reale per zona d'Italia",
     loading: "Caricamento…",
-    counts: (cTot: number, fTot: number) =>
-      `${cTot} voti sulla temperatura · ${fTot} sulla sensazione`,
-    note: "Solo i voti espressi da una pagina città: quelli dalla homepage (senza città) non hanno una zona e restano fuori da questa ripartizione.",
+    counts: (cZona: number, fZona: number, cTot: number, fTot: number) =>
+      `${cZona} voti sulla temperatura su ${cTot} · ${fZona} sulla sensazione su ${fTot}`,
+    note: "I totali qui sotto sono più bassi di quelli che vedi votando: contano solo i voti espressi da una pagina città, perché quelli dalla homepage non hanno una zona a cui essere assegnati.",
     feeling: "Sensazione",
     correctTemp: "Temperatura corretta",
     yes: (pct: number, n: number) => `${pct}% sì · ${n} ${n === 1 ? "voto" : "voti"}`,
@@ -43,9 +43,9 @@ const STR = {
     title: "The public thermometer",
     subtitle: "real-time votes by Italian region",
     loading: "Loading…",
-    counts: (cTot: number, fTot: number) =>
-      `${cTot} votes on temperature · ${fTot} on how it feels`,
-    note: "Only votes cast from a city page: those from the homepage (no city) have no region and stay out of this breakdown.",
+    counts: (cZone: number, fZone: number, cTot: number, fTot: number) =>
+      `${cZone} of ${cTot} votes on temperature · ${fZone} of ${fTot} on how it feels`,
+    note: "The totals below are lower than the ones you see when voting: only votes cast from a city page count here, because those from the homepage have no region to be assigned to.",
     feeling: "How it feels",
     correctTemp: "Temperature accurate",
     yes: (pct: number, n: number) => `${pct}% yes · ${n} ${n === 1 ? "vote" : "votes"}`,
@@ -60,11 +60,18 @@ const STR = {
 export function ZoneStats({ lang = "it" }: { lang?: "it" | "en" }) {
   const t = STR[lang];
   const [byZone, setByZone] = useState<Record<string, Counter> | null>(null);
+  // Totale nazionale: serve per dichiarare quanti voti finiscono in questa
+  // ripartizione e quanti no. Senza, il lettore vede il popup "Dì la tua"
+  // con 21 voti e qui 9, e sembra che i dati non combacino.
+  const [total, setTotal] = useState<Counter | null>(null);
 
   useEffect(() => {
     fetch("/api/stats")
       .then((r) => r.json())
-      .then((s) => setByZone(s.byZone ?? {}))
+      .then((s) => {
+        setByZone(s.byZone ?? {});
+        setTotal(s.total ?? null);
+      })
       .catch(() => {});
   }, []);
 
@@ -95,7 +102,14 @@ export function ZoneStats({ lang = "it" }: { lang?: "it" | "en" }) {
         </span>
       </div>
       <p className="text-sm text-on-surface-variant mb-1">
-        {byZone ? t.counts(zoneSum.conf, zoneSum.feel) : t.loading}
+        {byZone
+          ? t.counts(
+              zoneSum.conf,
+              zoneSum.feel,
+              total ? total.confirm + total.deny : zoneSum.conf,
+              total ? total.hot + total.cold : zoneSum.feel,
+            )
+          : t.loading}
       </p>
       <p className="text-xs text-on-surface-variant mb-5">{t.note}</p>
 
