@@ -14,7 +14,7 @@ import { LifetimeWarming } from "@/components/LifetimeWarming";
 import { YearExtremes } from "@/components/YearExtremes";
 import { MonthlyHighlight } from "@/components/MonthlyHighlight";
 import { nationalMonthlyHighlight } from "@/lib/monthlyCompare";
-import { getLifetimeData } from "@/lib/lifetime";
+import { getLifetimeData, getNationalTrend } from "@/lib/lifetime";
 import { buildHeroFacts } from "@/lib/herofacts";
 import { SeaTemps } from "@/components/SeaTemps";
 import { getSeaTemps } from "@/lib/sea";
@@ -110,6 +110,7 @@ export default async function Home() {
           citiesCount: CITIES.length,
           fastestName: fastestCity?.name,
           fastestWarming: fastestCity?.warming,
+          totalChange: getNationalTrend()?.totalChange,
         })
       : [];
 

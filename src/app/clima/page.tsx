@@ -1,5 +1,6 @@
 import { CITIES } from "@/lib/cities";
 import { getArchiveStats, linreg } from "@/lib/weather";
+import { getNationalTrend } from "@/lib/lifetime";
 import { AnomalyBarChart, DecadeBars } from "@/components/charts";
 import { WarmingStripes } from "@/components/WarmingStripes";
 import { Verdict } from "@/components/Verdict";
@@ -195,6 +196,7 @@ export default async function ClimaPage({
     warming: normalsDelta,
     startYear: firstYear,
     citiesCount: CITIES.length,
+    totalChange: getNationalTrend()?.totalChange,
   });
   const jsonLd = {
     "@context": "https://schema.org",

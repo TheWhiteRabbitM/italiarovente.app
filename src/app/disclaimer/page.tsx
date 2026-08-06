@@ -203,6 +203,10 @@ const STR = {
         a: `Confrontando la normale climatica 1991–2020 con quella 1961–1990, le città monitorate da questo sito mostrano un riscaldamento medio di ${warming}. È lo stesso metodo — differenza tra due medie trentennali — usato in modo identico su ogni pagina del sito.`,
       },
       {
+        q: "Perché il vostro numero è più basso di quelli che leggo altrove (Copernicus, ISPRA)?",
+        a: "Perché misura una cosa precisa e diversa. Il numero che mostriamo è lo scarto tra due normali climatiche trentennali: 1991–2020 meno 1961–1990. Non è il riscaldamento rispetto all'epoca preindustriale (1850–1900), che la nostra serie non copre: ERA5 parte dal 1940, e il trentennio 1961–1990 era già più caldo del preindustriale — quindi rispetto a quel riferimento il totale è maggiore. Sugli stessi nostri dati, del resto, la tendenza sull'intera serie dal 1940 a oggi è più alta dello scarto tra i due trentenni, proprio perché include anche il riscaldamento avvenuto prima del 1961 e dopo il 2020. Un dato pubblicato da Copernicus per l'Europa o da ISPRA per l'Italia può quindi essere molto più alto senza contraddire il nostro: cambia la baseline, il periodo e spesso il territorio. Confrontare due numeri richiede prima di verificare che misurino la stessa cosa; usiamo il confronto tra trentenni perché è lo standard dell'Organizzazione Meteorologica Mondiale ed è il più robusto al rumore anno per anno, non perché dia il numero più piccolo.",
+      },
+      {
         q: "Che dati usa Italia Rovente?",
         a: "La rianalisi ERA5 di ECMWF/Copernicus (C3S), distribuita da Open-Meteo: temperatura dell'aria a 2 metri dal 1940 a oggi, aggiornata automaticamente ogni giorno.",
       },
@@ -411,6 +415,10 @@ const STR = {
       {
         q: "How much has Italy warmed since 1940?",
         a: `Comparing the 1991–2020 climate normal with the 1961–1990 one, the cities monitored by this site show an average warming of ${warming}. That's the same method — the difference between two 30-year averages — used identically across every page of the site.`,
+      },
+      {
+        q: "Why is your figure lower than the ones I read elsewhere (Copernicus, ISPRA)?",
+        a: "Because it measures something specific, and different. The figure we show is the gap between two 30-year climate normals: 1991–2020 minus 1961–1990. It is not the warming since the pre-industrial era (1850–1900), which our series does not cover: ERA5 starts in 1940, and the 1961–1990 window was already warmer than pre-industrial — so against that reference the total is larger. On our own data, the linear trend over the whole series since 1940 is higher than the gap between the two normals, precisely because it also includes the warming before 1961 and after 2020. A figure published by Copernicus for Europe or ISPRA for Italy can therefore be much higher without contradicting ours: the baseline, the period and often the territory are different. Comparing two numbers means first checking they measure the same thing; we use the two-normals comparison because it is the World Meteorological Organization standard and the most robust to year-to-year noise, not because it yields the smaller number.",
       },
       {
         q: "What data does Italia Rovente use?",

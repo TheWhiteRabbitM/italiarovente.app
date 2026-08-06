@@ -22,6 +22,35 @@ export type LifetimeData = {
 
 let cached: LifetimeData | null = null;
 
+// Tendenza nazionale come media delle città: `totalChange` è la pendenza della
+// regressione moltiplicata per la durata della serie, cioè il riscaldamento
+// stimato DALL'INIZIO DELLA SERIE (1940) a oggi. È un numero diverso — e più
+// grande — del confronto fra le due normali trentennali usato altrove: quello
+// misura lo scarto fra 1961-1990 e 1991-2020, quindi non contiene né il
+// riscaldamento precedente al 1961 né quello successivo al 2020. Serve a
+// rispondere onestamente alla domanda "di quanto si è scaldata l'Italia dal
+// 1940", che col solo confronto fra trentenni verrebbe sottostimata.
+let trendCache: { totalChange: number; perDecade: number; cities: number } | null = null;
+export function getNationalTrend(): { totalChange: number; perDecade: number; cities: number } | null {
+  if (trendCache) return trendCache;
+  const tot: number[] = [];
+  const dec: number[] = [];
+  for (const c of CITIES) {
+    const s = getArchiveStats(c);
+    if (!s?.trend) continue;
+    if (Number.isFinite(s.trend.totalChange)) tot.push(s.trend.totalChange);
+    if (Number.isFinite(s.trend.perDecade)) dec.push(s.trend.perDecade);
+  }
+  if (!tot.length) return null;
+  const avg = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
+  trendCache = {
+    totalChange: Math.round(avg(tot) * 100) / 100,
+    perDecade: Math.round(avg(dec) * 1000) / 1000,
+    cities: tot.length,
+  };
+  return trendCache;
+}
+
 export function getLifetimeData(): LifetimeData {
   if (cached) return cached;
   const r2 = (n: number) => Math.round(n * 100) / 100;
