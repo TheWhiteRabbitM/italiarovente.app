@@ -1,0 +1,56 @@
+name: refresh-snapshot
+
+# Rigenera lo snapshot storico (src/data/history.json) triggerando un deploy
+# di produzione su Vercel.
+#
+# PERCHÉ SERVE: history.json è precalcolato AL BUILD. Il cron giornaliero
+# dell'app (/api/refresh) rinfresca solo il meteo attuale (tag "forecast"),
+# non lo storico. Senza deploy, quindi, /mese, le warming stripes, i record e
+# le classifiche restano fermi all'ultimo deploy.
+# Successo già visto sul campo: il 6 agosto 2026 /mese mostrava ancora
+# "Giugno 2026" perché l'ultimo deploy era del 17 luglio — mentre il push del
+# recap mensile (che usa un fetch live) aveva già annunciato luglio. Gli
+# iscritti cliccavano e trovavano il mese sbagliato.
+#
+# QUANDO GIRA:
+#  - il 6 di ogni mese: ERA5 arriva con ~5 giorni di ritardo, quindi il giorno
+#    6 il mese precedente è chiuso e consolidato. Questo allinea /mese al
+#    recap mensile inviato via push il giorno 1.
+#  - ogni lunedì: tiene freschi record, stripes e classifiche senza aspettare
+#    un deploy manuale.
+#
+# SETUP (una tantum, va fatto a mano sul dashboard):
+#  1. Vercel → progetto italiarovente → Settings → Git → Deploy Hooks:
+#     crea un hook (es. nome "refresh-snapshot", branch "main") e copia l'URL.
+#  2. GitHub → repo → Settings → Secrets and variables → Actions → New
+#     repository secret, nome VERCEL_DEPLOY_HOOK, valore l'URL copiato.
+# Finché il secret non esiste il job non fallisce: esce con un avviso, per non
+# generare notifiche di errore ogni settimana.
+
+on:
+  schedule:
+    - cron: "0 5 6 * *" # 05:00 UTC, il 6 di ogni mese (mese precedente consolidato)
+    - cron: "0 5 * * 1" # 05:00 UTC, ogni lunedì
+  workflow_dispatch: {}
+
+jobs:
+  trigger-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel deploy hook
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::VERCEL_DEPLOY_HOOK non configurato: nessun deploy triggerato."
+            echo "Crea il deploy hook su Vercel e aggiungi il secret (vedi il commento in testa a questo file)."
+            exit 0
+          fi
+          code=$(curl -s -o /tmp/hook.out -w "%{http_code}" -X POST "$HOOK")
+          echo "HTTP $code"
+          cat /tmp/hook.out
+          if [ "$code" -ge 400 ]; then
+            echo "::error::Il deploy hook ha risposto $code"
+            exit 1
+          fi
+          echo "Deploy triggerato: lo snapshot verrà rigenerato al build."
