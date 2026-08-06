@@ -373,9 +373,22 @@ async function main() {
   const BUDGET_MS = Number(process.env.FETCH_BUDGET_MS || 210000);
   const start = Date.now();
   let ok = 0, kept = 0, skipped = 0, deferred = 0;
+  // Oltre questa età i dati di una città sono considerati stantii e la città
+  // rientra in coda. 7 giorni: ERA5 pubblica con ~5 giorni di ritardo, quindi
+  // sotto quella soglia non ci sarebbe comunque nulla di nuovo da prendere.
+  const STALE_DAYS = Number(process.env.STALE_DAYS || 7);
+  const staleLimit = new Date(Date.now() - STALE_DAYS * 86400000).toISOString().slice(0, 10);
   // Priorità: prima le città principali (così vengono scaricate prima di
-  // esaurire il rate limit), poi le altre.
-  const order = [...CITIES].sort((a, b) => (b.main ? 1 : 0) - (a.main ? 1 : 0));
+  // esaurire il rate limit), poi — a parità — le più stantie, così il budget
+  // va sempre a chi ne ha più bisogno e le città ruotano invece di restare
+  // indietro sempre le stesse.
+  const order = [...CITIES].sort((a, b) => {
+    const mainDiff = (b.main ? 1 : 0) - (a.main ? 1 : 0);
+    if (mainDiff !== 0) return mainDiff;
+    const da = existing[a.slug]?.lastDate ?? "";
+    const db = existing[b.slug]?.lastDate ?? "";
+    return da < db ? -1 : da > db ? 1 : 0; // più vecchia (o assente) prima
+  });
   for (const city of order) {
     // Di default mantieni le città già presenti (rerun = solo mancanti).
     // Ma ri-scarica le principali se manca il conteggio giorni/notti (hd)
@@ -392,7 +405,15 @@ async function main() {
     // vanno ri-scaricate finché non ce l'hanno.
     const hasFeels = !city.main || cached?.summerApparent !== undefined;
     const needsHeat = city.main && (!hasHeat || !hasStreak || !hasColdStreak || !hasFeels);
-    if (!refreshAll && cached?.yearly?.length && !needsHeat && hasCi && hasMonthlySeries) {
+    // Freschezza: una città completa NON va saltata per sempre, o i suoi dati
+    // restano congelati al primo download riuscito. È già successo: al 6 agosto
+    // 2026 /mese mostrava ancora giugno perché monthlySeries non avanzava mai,
+    // mentre _meta.generatedAt si aggiornava a ogni build dando l'illusione di
+    // dati freschi. Oltre STALE_DAYS la città rientra in coda (le più stantie
+    // per prime, vedi l'ordinamento sotto): con il budget si aggiornano a
+    // rotazione, senza sfondare il rate limit dell'Archive.
+    const isStale = !cached?.lastDate || cached.lastDate < staleLimit;
+    if (!refreshAll && cached?.yearly?.length && !needsHeat && hasCi && hasMonthlySeries && !isStale) {
       skipped++;
       continue;
     }
