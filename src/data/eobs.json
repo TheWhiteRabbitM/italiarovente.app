@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "generatedAt": "2026-08-01",
+    "generatedAt": "2026-09-01",
     "source": "Copernicus Climate Data Store — E-OBS ensemble mean (station-based, independent of ERA5)",
-    "commit": "b829669",
+    "commit": "c644155",
     "status": "confirmed",
     "licenseConfirmedBy": "ECA&D (eca@knmi.nl), 2026-07-03",
     "licenseConditions": [
